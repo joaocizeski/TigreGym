@@ -7,6 +7,7 @@ import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.example.tigregym.application.DTOs.UsuarioLogado;
 import com.example.tigregym.application.interfaces.ITokenService;
 import com.example.tigregym.domain.entities.EnumStatusUsuario;
+import com.example.tigregym.domain.entities.EnumStatusAluno;
 import com.example.tigregym.domain.entities.Token;
 import com.example.tigregym.domain.entities.Usuario;
 import com.example.tigregym.domain.repository.TokenRepository;
@@ -78,6 +79,11 @@ public class TokenService implements ITokenService {
 
         if (usuario == null || usuario.getStatus() != EnumStatusUsuario.ATIVO) {
             throw new IllegalArgumentException("Usuário não está ativo!");
+        }
+
+        if ("ROLE_ALUNO".equals(usuario.getRole()) &&
+                (usuario.getAluno() == null || usuario.getAluno().getStatus() != EnumStatusAluno.ATIVO)) {
+            throw new IllegalArgumentException("Aluno não está ativo!");
         }
 
         if (!tokenDecodificado.getSubject().equals(usuario.getEmail().toString())) {

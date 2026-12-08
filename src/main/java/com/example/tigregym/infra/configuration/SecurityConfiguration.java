@@ -26,12 +26,18 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/auth/login",
+                                "/auth/login/aluno",
+                                "/auth/recuperar-senha",
+                                "/auth/redefinir-senha",
                                 "/swagger-ui/**",
                                 "/webjars/**",
                                 "/swagger-resources/**",
                                 "/v3/api-docs/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/usuarios/admin").permitAll()
+                        .requestMatchers("/portal-aluno/**").hasAuthority("ROLE_ALUNO")
+                        .requestMatchers("/treinos/**", "/alunos/**", "/usuarios/**",
+                                "/planos/**", "/matriculas/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_USER")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFIlter, UsernamePasswordAuthenticationFilter.class)

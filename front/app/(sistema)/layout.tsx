@@ -17,11 +17,13 @@ export default function SistemaLayout({children}: {children: React.ReactNode;}) 
 
     if (usuario == null) {
       router.replace("/login");
+    } else if (usuario.role === "ROLE_ALUNO") {
+      router.replace("/portal/aluno");
     }
 
   }, [usuario, router]);
 
-  if (usuario == null) {
+  if (usuario == null || usuario.role === "ROLE_ALUNO") {
     return null;
   }
 

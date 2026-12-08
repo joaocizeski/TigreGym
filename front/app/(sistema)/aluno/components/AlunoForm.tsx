@@ -11,6 +11,7 @@ import axios from "axios";
 export default function AlunoForm({ alunoExistente }: AlunoFormProps) {
   const router = useRouter();
   const [enderecoBuscado, setEnderecoBuscado] = useState<boolean>(!!alunoExistente?.cep);
+  const [senhaAcesso, setSenhaAcesso] = useState("");
 
   const [aluno, setAluno] = useState<Aluno>(
     alunoExistente ||
@@ -108,7 +109,7 @@ export default function AlunoForm({ alunoExistente }: AlunoFormProps) {
 
       if (alunoExistente) {
 
-        const dadosRetorno = await atualizarAluno(aluno);
+        const dadosRetorno = await atualizarAluno(aluno, senhaAcesso);
 
         if (dadosRetorno) {
           alert("Aluno foi salvo com sucesso!");
@@ -119,7 +120,7 @@ export default function AlunoForm({ alunoExistente }: AlunoFormProps) {
 
       } else {
 
-        const dadosRetorno = await salvarAluno(aluno);
+        const dadosRetorno = await salvarAluno(aluno, senhaAcesso);
 
         if (dadosRetorno) {
           alert("Aluno foi salvo com sucesso!");
@@ -362,6 +363,23 @@ export default function AlunoForm({ alunoExistente }: AlunoFormProps) {
             />
           </div>
 
+        </div>
+
+        <div className="mt-7 rounded-xl border border-yellow-400/30 bg-yellow-400/5 p-5">
+          <h3 className="text-lg font-bold text-yellow-400">Acesso do aluno</h3>
+          <p className="mt-2 text-sm text-zinc-400">
+            {alunoExistente
+              ? "Deixe em branco para manter a senha atual. Se o aluno ainda não tiver conta, defina uma senha para ativar o acesso."
+              : "A academia define a senha inicial. Depois o aluno pode alterá-la na própria conta."}
+          </p>
+          <label className="mt-4 block max-w-md space-y-2 text-sm font-semibold text-zinc-300">
+            <span>{alunoExistente ? "Nova senha de acesso (opcional)" : "Senha inicial do aluno"}</span>
+            <input type="password" minLength={8} maxLength={72} required={!alunoExistente}
+              autoComplete="new-password" value={senhaAcesso} onChange={e => setSenhaAcesso(e.target.value)}
+              placeholder="Pelo menos 8 caracteres"
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-white outline-none focus:border-yellow-400" />
+          </label>
+          <p className="mt-3 text-xs text-zinc-500">O aluno deverá entrar usando o e-mail cadastrado aqui e selecionar “Aluno” na tela de login.</p>
         </div>
 
         <div className="flex justify-end gap-3 mt-8">

@@ -62,19 +62,19 @@ export async function consultaAlunoPorId(id:number):Promise<Aluno>{
 }
 
 
-export async function atualizarAluno(aluno:Aluno): Promise<Aluno>{
+export async function atualizarAluno(aluno:Aluno, senhaAcesso = ""): Promise<Aluno>{
 
     var dadosRetorno = await  
-    api.put<Aluno>('/alunos/'+aluno.id,aluno);
+    api.put<Aluno>('/alunos/'+aluno.id,{ ...aluno, senhaAcesso });
 
     return dadosRetorno.data;
 }
 
 
-export async function salvarAluno(aluno:Aluno): Promise<Aluno>{
+export async function salvarAluno(aluno:Aluno, senhaAcesso = ""): Promise<Aluno>{
 
     var dadosRetorno = await  
-    api.post<Aluno>('/alunos',aluno);
+    api.post<Aluno>('/alunos',{ ...aluno, senhaAcesso });
 
     return dadosRetorno.data;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useDispatch, useSelector } from "react-redux";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { logout } from "../redux/slices/authSlice";
 import { limparAlunos } from "../redux/slices/alunosSlice";
@@ -48,6 +49,11 @@ export default function Header() {
           </div>
 
         </div>
+
+        <Link href="/conta/senha"
+          className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 hover:border-yellow-400 hover:text-yellow-400">
+          Alterar senha
+        </Link>
 
         <button
           onClick={() => {

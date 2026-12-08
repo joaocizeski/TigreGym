@@ -13,6 +13,9 @@ import com.example.tigregym.domain.entities.EnumStatusUsuario;
 import com.example.tigregym.domain.entities.Usuario;
 import com.example.tigregym.domain.repository.EmpresaRepository;
 import com.example.tigregym.domain.repository.UsuarioRepository;
+import com.example.tigregym.domain.repository.TokenRepository;
+import com.example.tigregym.domain.entities.EnumStatusAluno;
+import org.springframework.transaction.annotation.Transactional;
 import com.example.tigregym.domain.valueobject.CPF;
 import com.example.tigregym.domain.valueobject.Email;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,21 +41,64 @@ public class UsuarioService implements IUsuarioService {
     @Autowired
     private ITokenService tokenService;
 
+    @Autowired
+    private TokenRepository tokenRepository;
+
+    @Autowired
+    private SenhaService senhaService;
+
+    @Transactional
     public LoginResponse validarUsuarioAutenticadoRetornaToken(LoginRequest request) {
+        return autenticar(request, false);
+    }
 
-        Email email = new Email(request.email());
+    @Transactional
+    public LoginResponse validarAlunoAutenticadoRetornaToken(LoginRequest request) {
+        return autenticar(request, true);
+    }
 
-        if (usuarioRepository.existsUsuarioByEmailAndSenha(email, request.senha())) {
-
-            Usuario usuario = usuarioRepository
-                    .findByEmailAndSenha(email, request.senha())
-                    .orElse(null);
-
-            var token = tokenService.gerarToken(usuario);
-            return new LoginResponse(token);
+    private LoginResponse autenticar(LoginRequest request, boolean acessoAluno) {
+        if (request == null || !Email.isValidEmail(request.email()) || request.senha() == null) {
+            return null;
         }
 
-        return null;
+        List<Usuario> correspondentes = usuarioRepository.findAllByEmail(new Email(request.email())).stream()
+                .filter(usuario -> usuario.getStatus() == EnumStatusUsuario.ATIVO)
+                .filter(usuario -> acessoAluno
+                        ? "ROLE_ALUNO".equals(usuario.getRole())
+                        : !"ROLE_ALUNO".equals(usuario.getRole()))
+                .filter(usuario -> !acessoAluno || (usuario.getAluno() != null &&
+                        usuario.getAluno().getStatus() == EnumStatusAluno.ATIVO))
+                .filter(usuario -> senhaService.confere(request.senha(), usuario.getSenha()))
+                .toList();
+
+        // E-mail e senha ambiguos entre empresas nao podem abrir uma conta aleatoria.
+        if (correspondentes.size() != 1) return null;
+
+        Usuario usuario = correspondentes.get(0);
+        // Senhas legadas curtas continuam funcionando; apenas as validas migram no login.
+        if (!usuario.getSenha().startsWith("$2") &&
+                request.senha().length() >= 8 && request.senha().length() <= 72) {
+            usuario.setSenha(senhaService.codificar(request.senha()));
+            usuarioRepository.save(usuario);
+        }
+        return new LoginResponse(tokenService.gerarToken(usuario));
+    }
+
+    @Transactional
+    public void alterarMinhaSenha(String senhaAtual, String novaSenha) {
+        Usuario usuario = usuarioRepository.findById(getUsuarioLogado().id())
+                .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
+        if (!senhaService.confere(senhaAtual, usuario.getSenha())) {
+            throw new IllegalArgumentException("Senha atual incorreta.");
+        }
+        if (senhaAtual != null && senhaAtual.equals(novaSenha)) {
+            throw new IllegalArgumentException("A nova senha precisa ser diferente da atual.");
+        }
+        usuario.setSenha(senhaService.codificar(novaSenha));
+        usuarioRepository.save(usuario);
+        // Desativa os tokens antigos, inclusive os de outros navegadores.
+        tokenRepository.invalidarPorUsuario(usuario.getId());
     }
 
     public List<UsuarioResponse> listarTodosUsuariosTable() {
@@ -62,6 +108,7 @@ public class UsuarioService implements IUsuarioService {
         return usuarioRepository
                 .findByEmpresa_IdOrderByStatusAsc(usuarioLogado.empresa_id())
                 .stream()
+                .filter(u -> !"ROLE_ALUNO".equals(u.getRole()))
                 .map(UsuarioResponse::new)
                 .toList();
     }
@@ -81,7 +128,7 @@ public class UsuarioService implements IUsuarioService {
         Usuario usuarioAdminSalvar = new Usuario();
         usuarioAdminSalvar.setCpf(new CPF(criarAdminRequest.cpf()));
         usuarioAdminSalvar.setNome(criarAdminRequest.nome());
-        usuarioAdminSalvar.setSenha(criarAdminRequest.senha());
+        usuarioAdminSalvar.setSenha(senhaService.codificar(criarAdminRequest.senha()));
         usuarioAdminSalvar.setEmail(new Email(criarAdminRequest.email()));
         usuarioAdminSalvar.setRole("ROLE_ADMIN");
         usuarioAdminSalvar.setEmpresa(empresa);
@@ -113,7 +160,7 @@ public class UsuarioService implements IUsuarioService {
             Usuario usuarioBanco = new Usuario();
             usuarioBanco.setCpf(new CPF(usuario.cpf()));
             usuarioBanco.setNome(usuario.nome());
-            usuarioBanco.setSenha(usuario.senha());
+            usuarioBanco.setSenha(senhaService.codificar(usuario.senha()));
             usuarioBanco.setEmail(new Email(usuario.email()));
             usuarioBanco.setRole("ROLE_USER");
             usuarioBanco.setEmpresa(empresaLogada);
@@ -129,11 +176,13 @@ public class UsuarioService implements IUsuarioService {
                 )
                 .orElse(null);
 
-        if (usuarioBanco != null) {
+        if (usuarioBanco != null && !"ROLE_ALUNO".equals(usuarioBanco.getRole())) {
             usuarioBanco.setNome(usuario.nome());
             usuarioBanco.setCpf(new CPF(usuario.cpf()));
             usuarioBanco.setEmail(new Email(usuario.email()));
-            usuarioBanco.setSenha(usuario.senha());
+            if (usuario.senha() != null && !usuario.senha().isBlank()) {
+                usuarioBanco.setSenha(senhaService.codificar(usuario.senha()));
+            }
 
             usuarioRepository.save(usuarioBanco);
             return new UsuarioResponse(usuarioBanco);
@@ -154,7 +203,7 @@ public class UsuarioService implements IUsuarioService {
                 )
                 .orElse(null);
 
-        if (usuario == null) {
+        if (usuario == null || "ROLE_ALUNO".equals(usuario.getRole())) {
             return null;
         }
 
@@ -173,7 +222,7 @@ public class UsuarioService implements IUsuarioService {
                 )
                 .orElse(null);
 
-        if (usuarioBanco != null) {
+        if (usuarioBanco != null && !"ROLE_ALUNO".equals(usuarioBanco.getRole())) {
             usuarioBanco.setStatus(status);
             usuarioRepository.save(usuarioBanco);
             return true;

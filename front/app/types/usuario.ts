@@ -6,6 +6,8 @@ export class Usuario {
     public status: string,
     public cpf: string,
     public senha: string,
+    public role: string = "ROLE_USER",
+    public alunoId: number | null = null
   ) {}
 }
 

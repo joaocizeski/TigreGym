@@ -29,10 +29,10 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
         working-directory: front
+      - name: Compilar Next.js e gerar os tipos das rotas
+        run: npm run build
+        working-directory: front
       - name: Validar TypeScript
         run: npx tsc --noEmit
-        working-directory: front
-      - name: Compilar Next.js
-        run: npm run build
         working-directory: front
 # Verificacao isolada; nao sera enviada ao master.

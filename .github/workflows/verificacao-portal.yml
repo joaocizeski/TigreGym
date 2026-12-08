@@ -35,3 +35,4 @@ jobs:
       - name: Compilar Next.js
         run: npm run build
         working-directory: front
+# Verificacao isolada; nao sera enviada ao master.

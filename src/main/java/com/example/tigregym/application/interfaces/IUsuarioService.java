@@ -16,6 +16,10 @@ public interface IUsuarioService {
 
     LoginResponse validarUsuarioAutenticadoRetornaToken(LoginRequest request);
 
+    LoginResponse validarAlunoAutenticadoRetornaToken(LoginRequest request);
+
+    void alterarMinhaSenha(String senhaAtual, String novaSenha);
+
     List<UsuarioResponse> listarTodosUsuariosTable();
 
     CriarAdminResponse criarAdmin(CriarAdminRequest criarAdminRequest);

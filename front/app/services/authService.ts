@@ -1,19 +1,34 @@
 import { LoginResponse } from "../types/auth";
+import { Usuario } from "../types/usuario";
 import api from "./api";
 
+// Aluno e funcionario usam a mesma API, mas endpoints de login distintos.
+export async function loginBack(
+  email: string,
+  senha: string,
+  tipo: "EMPRESA" | "ALUNO" = "EMPRESA"
+): Promise<LoginResponse> {
+  const endpoint = tipo === "ALUNO" ? "/auth/login/aluno" : "/auth/login";
+  const resposta = await api.post<LoginResponse>(endpoint, { email, senha });
+  return resposta.data;
+}
 
-export async function loginBack(email:string,senha:string) : Promise<LoginResponse>{
+export async function buscarMinhaConta(): Promise<Usuario> {
+  const resposta = await api.get<Usuario>("/auth/me");
+  return resposta.data;
+}
 
-    var loginResposta = await api
-      .post<LoginResponse>(
-        "/auth/login",
-        {email: email,senha: senha,}
-      );
+export async function solicitarRecuperacaoSenha(email: string, tipo: "EMPRESA" | "ALUNO"): Promise<string> {
+  const resposta = await api.post<string>("/auth/recuperar-senha", { email, tipo });
+  return resposta.data;
+}
 
-      if(loginResposta.status!=200){
-        alert("login ou senha inválido!")
-      }
+export async function redefinirSenha(token: string, novaSenha: string): Promise<string> {
+  const resposta = await api.post<string>("/auth/redefinir-senha", { token, novaSenha });
+  return resposta.data;
+}
 
-      return loginResposta.data
-    
+export async function alterarMinhaSenha(senhaAtual: string, novaSenha: string): Promise<string> {
+  const resposta = await api.put<string>("/auth/alterar-senha", { senhaAtual, novaSenha });
+  return resposta.data;
 }

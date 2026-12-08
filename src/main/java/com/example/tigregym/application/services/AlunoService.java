@@ -3,6 +3,9 @@ package com.example.tigregym.application.services;
 import com.example.tigregym.application.DTOs.AlunoRequest;
 import com.example.tigregym.application.DTOs.AlunoResponse;
 import com.example.tigregym.domain.entities.Aluno;
+import com.example.tigregym.domain.entities.Usuario;
+import com.example.tigregym.domain.repository.UsuarioRepository;
+import org.springframework.transaction.annotation.Transactional;
 import com.example.tigregym.domain.entities.EnumStatusAluno;
 import com.example.tigregym.domain.repository.AlunoRepository;
 import com.example.tigregym.domain.repository.EmpresaRepository;
@@ -28,6 +31,12 @@ public class AlunoService implements IAlunoService {
     @Autowired
     private EmpresaRepository empresaRepository;
 
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private SenhaService senhaService;
+
     public List<AlunoResponse> listarTodosAlunoTable() {
 
         var usuarioLogado = usuarioService.getUsuarioLogado();
@@ -39,6 +48,7 @@ public class AlunoService implements IAlunoService {
                 .toList();
     }
 
+    @Transactional
     public AlunoResponse salvarAluno(AlunoRequest aluno, Long id) {
 
         var usuarioLogado = usuarioService.getUsuarioLogado();
@@ -76,6 +86,7 @@ public class AlunoService implements IAlunoService {
             alunoBanco.setEmpresa(empresaLogada);
 
             alunoRepository.save(alunoBanco);
+            configurarAcesso(alunoBanco, aluno.senhaAcesso());
             return new AlunoResponse(alunoBanco);
         }
 
@@ -110,10 +121,40 @@ public class AlunoService implements IAlunoService {
             alunoBanco.setUf(aluno.uf());
 
             alunoRepository.save(alunoBanco);
+            configurarAcesso(alunoBanco, aluno.senhaAcesso());
             return new AlunoResponse(alunoBanco);
         }
 
         return null;
+    }
+
+    // O funcionário define a senha inicial; depois o aluno pode alterá-la na própria conta.
+    private void configurarAcesso(Aluno aluno, String senhaInicial) {
+        Long empresaId = aluno.getEmpresa().getId();
+        Usuario conta = usuarioRepository.findByAluno_IdAndEmpresa_Id(aluno.getId(), empresaId)
+                .orElse(null);
+        boolean possuiSenha = senhaInicial != null && !senhaInicial.isBlank();
+        if (conta == null && !possuiSenha) return;
+
+        String email = aluno.getEmail().toString();
+        Long contaId = conta == null ? null : conta.getId();
+        boolean emailEmUso = usuarioRepository.findAllByEmail(new Email(email)).stream()
+                .anyMatch(u -> !u.getId().equals(contaId));
+        if (emailEmUso) {
+            throw new IllegalArgumentException("Este e-mail já pertence a outra conta. Informe outro para o aluno.");
+        }
+
+        if (conta == null) {
+            conta = new Usuario();
+            conta.setEmpresa(aluno.getEmpresa());
+            conta.setAluno(aluno);
+            conta.setRole("ROLE_ALUNO");
+        }
+        conta.setNome(aluno.getNome());
+        conta.setCpf(aluno.getCpf());
+        conta.setEmail(new Email(email));
+        if (possuiSenha) conta.setSenha(senhaService.codificar(senhaInicial));
+        usuarioRepository.save(conta);
     }
 
     public AlunoResponse buscarPorId(Long id) {

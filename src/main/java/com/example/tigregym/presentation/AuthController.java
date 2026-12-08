@@ -1,6 +1,10 @@
 package com.example.tigregym.presentation;
 
 import com.example.tigregym.application.DTOs.LoginRequest;
+import com.example.tigregym.application.DTOs.*;
+import com.example.tigregym.application.services.RecuperacaoSenhaService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 import com.example.tigregym.application.interfaces.IUsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +24,9 @@ public class AuthController {
     @Autowired
     private IUsuarioService usuarioService;
 
+    @Autowired
+    private RecuperacaoSenhaService recuperacaoSenhaService;
+
     @PostMapping("/login")
     @Operation(description = "Método de login", summary = "Autenticação de usuário")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
@@ -32,6 +39,53 @@ public class AuthController {
         }
         return ResponseEntity.badRequest().body("Usuário ou senha Invalido!");
     }
+    @PostMapping("/login/aluno")
+    @Operation(summary = "Entrar como aluno", description = "Autentica uma conta de aluno vinculada a uma academia.")
+    public ResponseEntity<?> loginAluno(@RequestBody LoginRequest request) {
+        var resultado = usuarioService.validarAlunoAutenticadoRetornaToken(request);
+        return resultado == null ? ResponseEntity.status(401).body("E-mail ou senha inválidos.")
+                : ResponseEntity.ok(resultado);
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Minha conta", description = "Retorna a conta autenticada, com função e identificação do aluno.")
+    public ResponseEntity<UsuarioResponse> minhaConta() {
+        return ResponseEntity.ok(usuarioService.BuscarUsuariologado());
+    }
+
+    @PutMapping("/alterar-senha")
+    @Operation(summary = "Alterar minha senha", description = "Exige a senha atual e invalida os tokens anteriores.")
+    public ResponseEntity<?> alterarSenha(@RequestBody AlterarMinhaSenhaRequest request) {
+        try {
+            usuarioService.alterarMinhaSenha(request.senhaAtual(), request.novaSenha());
+            return ResponseEntity.ok("Senha alterada com sucesso. Entre novamente.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/recuperar-senha")
+    @Operation(summary = "Solicitar recuperação", description = "Envia um link temporário por e-mail sem revelar se a conta existe.")
+    public ResponseEntity<?> recuperarSenha(@RequestBody SolicitarRecuperacaoSenhaRequest request) {
+        try {
+            recuperacaoSenhaService.solicitar(request.email(), request.tipo());
+            return ResponseEntity.ok("Se o e-mail estiver cadastrado, você receberá um link de recuperação.");
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/redefinir-senha")
+    @Operation(summary = "Redefinir senha", description = "Usa um token enviado por e-mail, com validade de 30 minutos.")
+    public ResponseEntity<?> redefinirSenha(@RequestBody RedefinirSenhaRequest request) {
+        try {
+            recuperacaoSenhaService.redefinir(request.token(), request.novaSenha());
+            return ResponseEntity.ok("Senha redefinida com sucesso.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
 /*
     @PostMapping("/cadastro")
     @Operation(

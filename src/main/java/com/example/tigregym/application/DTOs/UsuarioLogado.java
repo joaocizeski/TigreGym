@@ -13,7 +13,8 @@ public record UsuarioLogado(
         String email,
         CPF cpf,
         Long empresa_id,
-        Collection<? extends GrantedAuthority> authorities
+        Collection<? extends GrantedAuthority> authorities,
+        Long alunoId
 ) {
 
     public UsuarioLogado(Usuario usuario) {
@@ -22,7 +23,8 @@ public record UsuarioLogado(
                 usuario.getEmail().toString(),
                 usuario.getCpf(),
                 usuario.getEmpresa() != null ? usuario.getEmpresa().getId() : null,
-                List.of(new SimpleGrantedAuthority(usuario.getRole()))
+                List.of(new SimpleGrantedAuthority(usuario.getRole())),
+                usuario.getAluno() != null ? usuario.getAluno().getId() : null
         );
     }
 }

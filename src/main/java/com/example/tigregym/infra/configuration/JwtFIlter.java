@@ -38,7 +38,10 @@ public class JwtFIlter extends OncePerRequestFilter {
                 || uri.startsWith("/v3/api-docs")
                 || uri.startsWith("/swagger-resources")
                 || uri.startsWith("/webjars")
-                || uri.startsWith("/auth/login")
+                || uri.equals("/auth/login")
+                || uri.equals("/auth/login/aluno")
+                || uri.equals("/auth/recuperar-senha")
+                || uri.equals("/auth/redefinir-senha")
                 || ("POST".equalsIgnoreCase(request.getMethod())
                 && uri.equals("/usuarios/admin"))) {
 

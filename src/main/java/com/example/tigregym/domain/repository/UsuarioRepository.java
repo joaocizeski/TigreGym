@@ -13,6 +13,10 @@ import java.util.Optional;
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
+    List<Usuario> findAllByEmail(Email email);
+
+    Optional<Usuario> findByAluno_IdAndEmpresa_Id(Long alunoId, Long empresaId);
+
     boolean existsUsuarioByEmailAndSenha(Email email, String senha);
 
     Optional<Usuario> findByEmailAndSenha(Email email, String senha);

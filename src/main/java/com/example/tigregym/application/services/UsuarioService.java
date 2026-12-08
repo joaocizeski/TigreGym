@@ -108,6 +108,7 @@ public class UsuarioService implements IUsuarioService {
         return usuarioRepository
                 .findByEmpresa_IdOrderByStatusAsc(usuarioLogado.empresa_id())
                 .stream()
+                .filter(u -> !"ROLE_ALUNO".equals(u.getRole()))
                 .map(UsuarioResponse::new)
                 .toList();
     }
@@ -175,7 +176,7 @@ public class UsuarioService implements IUsuarioService {
                 )
                 .orElse(null);
 
-        if (usuarioBanco != null) {
+        if (usuarioBanco != null && !"ROLE_ALUNO".equals(usuarioBanco.getRole())) {
             usuarioBanco.setNome(usuario.nome());
             usuarioBanco.setCpf(new CPF(usuario.cpf()));
             usuarioBanco.setEmail(new Email(usuario.email()));
@@ -202,7 +203,7 @@ public class UsuarioService implements IUsuarioService {
                 )
                 .orElse(null);
 
-        if (usuario == null) {
+        if (usuario == null || "ROLE_ALUNO".equals(usuario.getRole())) {
             return null;
         }
 
@@ -221,7 +222,7 @@ public class UsuarioService implements IUsuarioService {
                 )
                 .orElse(null);
 
-        if (usuarioBanco != null) {
+        if (usuarioBanco != null && !"ROLE_ALUNO".equals(usuarioBanco.getRole())) {
             usuarioBanco.setStatus(status);
             usuarioRepository.save(usuarioBanco);
             return true;
